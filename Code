@@ -1,0 +1,73 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ----------------------------
+# QR Decomposition (Gram-Schmidt)
+# ----------------------------
+def qr_decomposition(A):
+    n, m = A.shape
+    Q = np.zeros((n, m))
+    R = np.zeros((m, m))
+
+    for j in range(m):
+        v = A[:, j]
+        for i in range(j):
+            R[i, j] = np.dot(Q[:, i], A[:, j])
+            v = v - R[i, j] * Q[:, i]
+        R[j, j] = np.linalg.norm(v)
+        Q[:, j] = v / R[j, j]
+
+    return Q, R
+
+# ----------------------------
+# Solve Least Squares using QR
+# ----------------------------
+def least_squares_qr(A, b):
+    Q, R = qr_decomposition(A)
+    # Compute Q^T * b
+    Qt_b = np.dot(Q.T, b)
+    # Solve R * x = Q^T * b
+    x = np.linalg.solve(R, Qt_b)
+    return x
+
+# ----------------------------
+# Compare with LU Decomposition
+# ----------------------------
+def least_squares_lu(A, b):
+    # Normal equation: A^T A x = A^T b
+    ATA = np.dot(A.T, A)
+    ATb = np.dot(A.T, b)
+    x = np.linalg.solve(ATA, ATb)
+    return x
+
+# ----------------------------
+# Example Usage
+# ----------------------------
+if __name__ == "__main__":
+    # Generate synthetic data (y = 2x + 1 + noise)
+    np.random.seed(42)
+    x_data = np.linspace(0, 10, 20)
+    y_data = 2 * x_data + 1 + np.random.normal(0, 2, size=x_data.shape)
+
+    # Design matrix for linear regression [x, 1]
+    A = np.vstack([x_data, np.ones(len(x_data))]).T
+    b = y_data
+
+    # Solve using QR
+    beta_qr = least_squares_qr(A, b)
+
+    # Solve using LU (Normal equations)
+    beta_lu = least_squares_lu(A, b)
+
+    print("Coefficients using QR:", beta_qr)
+    print("Coefficients using LU:", beta_lu)
+
+    # Plot results
+    plt.scatter(x_data, y_data, label="Data")
+    plt.plot(x_data, beta_qr[0]*x_data + beta_qr[1], 'r-', label="QR Fit")
+    plt.plot(x_data, beta_lu[0]*x_data + beta_lu[1], 'g--', label="LU Fit")
+    plt.legend()
+    plt.title("Least Squares Regression: QR vs LU")
+    plt.xlabel("x")
+    plt.ylabel("y")
+    plt.show()
